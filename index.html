@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Thumbnail Generator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-neutral-950 text-white min-h-screen flex items-center justify-center p-4">
+
+  <div class="w-full max-w-xl bg-neutral-900 border border-neutral-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+    
+    <div class="text-center">
+      <h1 class="text-3xl font-extrabold tracking-tight bg-gradient-to-r from-yellow-400 to-amber-500 bg-clip-text text-transparent">
+        Instant Thumbnail Maker
+      </h1>
+      <p class="text-xs text-neutral-400 mt-1">Free & Fast Thumbnail Engine (Family Safe & Protected)</p>
+    </div>
+
+    <!-- সেফটি ওয়ার্নিং ব্যানার (ডিফল্টভাবে লুকানো) -->
+    <div id="safetyAlert" class="hidden bg-rose-500/20 border border-rose-500/50 text-rose-300 p-4 rounded-2xl text-xs font-semibold flex items-center gap-3">
+      <span class="text-xl">🚫</span>
+      <span id="safetyAlertText">Safety Block: ১৮+ বা সংবেদনশীল কোনো কনটেন্ট তৈরি করা নিষিদ্ধ!</span>
+    </div>
+
+    <!-- সাইজ সিলেকশন -->
+    <div>
+      <label class="block text-xs font-bold text-neutral-400 uppercase tracking-wider mb-2">Video Format</label>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="cursor-pointer border border-neutral-700 bg-neutral-800/60 p-3.5 rounded-2xl flex items-center justify-center gap-2 hover:border-yellow-400 transition">
+          <input type="radio" name="videoType" value="long" checked class="accent-yellow-400">
+          <span class="text-sm font-semibold">📺 Long Video (16:9)</span>
+        </label>
+        <label class="cursor-pointer border border-neutral-700 bg-neutral-800/60 p-3.5 rounded-2xl flex items-center justify-center gap-2 hover:border-yellow-400 transition">
+          <input type="radio" name="videoType" value="short" class="accent-yellow-400">
+          <span class="text-sm font-semibold">📱 Shorts / Reel (9:16)</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- প্রম্পট ইনপুট -->
+    <div>
+      <label class="block text-xs font-bold text-neutral-400 uppercase tracking-wider mb-2">Thumbnail Text / Prompt</label>
+      <textarea id="promptInput" rows="3" placeholder="Type your text in English or Bangla..." 
+                class="w-full bg-neutral-950 border border-neutral-700 rounded-2xl p-4 text-white placeholder-neutral-500 outline-none focus:border-yellow-400 transition text-base resize-none"></textarea>
+    </div>
+
+    <!-- জেনারেট বাটন -->
+    <button id="genBtn" onclick="createThumbnail()" 
+            class="w-full py-4 bg-yellow-400 hover:bg-yellow-500 text-black font-extrabold text-base rounded-2xl shadow-lg transition flex items-center justify-center gap-2">
+      <span id="btnText">🔥 Generate Thumbnail</span>
+      <div id="btnSpinner" class="hidden w-5 h-5 border-2 border-black border-t-transparent rounded-full animate-spin"></div>
+    </button>
+
+    <!-- থাম্বনেইল আউটপুট -->
+    <div id="resultBox" class="hidden pt-4 border-t border-neutral-800 space-y-4">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-400">Ready Thumbnail:</h3>
+      <div class="rounded-xl overflow-hidden border border-neutral-700 bg-black flex justify-center">
+        <img id="thumbnailImg" src="" alt="Thumbnail" class="max-h-[350px] object-contain">
+      </div>
+      <a id="downloadLink" href="#" download="thumbnail.png" 
+         class="block w-full py-3 bg-neutral-800 hover:bg-neutral-700 text-center font-bold text-sm rounded-xl text-white transition">
+        ⬇️ Download HD Image
+      </a>
+    </div>
+
+  </div>
+
+  <script>
+    async function createThumbnail() {
+      const prompt = document.getElementById('promptInput').value.trim();
+      const type = document.querySelector('input[name="videoType"]:checked').value;
+      const btnText = document.getElementById('btnText');
+      const btnSpinner = document.getElementById('btnSpinner');
+      const genBtn = document.getElementById('genBtn');
+      const resultBox = document.getElementById('resultBox');
+      const thumbnailImg = document.getElementById('thumbnailImg');
+      const downloadLink = document.getElementById('downloadLink');
+      const safetyAlert = document.getElementById('safetyAlert');
+      const safetyAlertText = document.getElementById('safetyAlertText');
+
+      safetyAlert.classList.add('hidden');
+
+      if (!prompt) {
+        alert("Please enter some text!");
+        return;
+      }
+
+      btnText.innerText = "Generating...";
+      btnSpinner.classList.remove('hidden');
+      genBtn.disabled = true;
+
+      try {
+        const response = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt, type })
+        });
+
+        // যদি সেফটি ব্লকে আটকে যায়
+        if (!response.ok) {
+          const errData = await response.json();
+          safetyAlertText.innerText = errData.error || "Safety Block: ১৮+ বা সংবেদনশীল কনটেন্ট নিষিদ্ধ!";
+          safetyAlert.classList.remove('hidden');
+          resultBox.classList.add('hidden');
+          return;
+        }
+
+        const blob = await response.blob();
+        const imgUrl = URL.createObjectURL(blob);
+
+        thumbnailImg.src = imgUrl;
+        downloadLink.href = imgUrl;
+        resultBox.classList.remove('hidden');
+        resultBox.scrollIntoView({ behavior: 'smooth' });
+
+      } catch (err) {
+        alert("Failed to create thumbnail. Please try again.");
+      } finally {
+        btnText.innerText = "🔥 Generate Thumbnail";
+        btnSpinner.classList.add('hidden');
+        genBtn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
